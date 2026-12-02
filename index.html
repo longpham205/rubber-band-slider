@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đề xuất lương mong muốn</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#e9e9e9;font-family:Arial,sans-serif}
+  .card{width:min(92vw,340px);padding:40px 20px 36px;border-radius:16px;background:#0b0f0f;color:#fff;text-align:center}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px;padding:0 8px}
+  .label{font-size:.8rem;text-align:left}
+  .value{font-size:1.3rem;white-space:nowrap}
+  svg{display:block;width:100%;height:150px;touch-action:none;overflow:visible}
+  #thumb{cursor:grab}
+  button{margin-top:6px;padding:8px 22px;background:#1b1f1f;color:#fff;border:1px solid #666;border-radius:4px;font-size:.9rem;cursor:pointer}
+  button:hover{background:#2a2f2f}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="row">
+    <span class="label">Đề xuất lương mong muốn</span>
+    <span class="value">4 800 000</span>
+  </div>
+  <svg id="s" viewBox="0 0 300 150">
+    <path id="line" d="" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle id="thumb" r="10" fill="#2fa8e8"/>
+  </svg>
+  <button>Đồng ý</button>
+</div>
+<script>
+  // Dây thun: 2 đầu cố định, nút xanh kéo tự do, thả ra thì bật về chỗ cũ (số vẫn 4 800 000)
+  const svg = document.getElementById('s'), line = document.getElementById('line'), thumb = document.getElementById('thumb');
+  const A = {x: 10, y: 75}, B = {x: 290, y: 75}, REST = {x: 120, y: 75};
+  const LEN = B.x - A.x;                 // độ dài dây khi thẳng
+  let p = {...REST}, v = {x: 0, y: 0}, drag = false, raf = 0;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  function draw() {
+    const taut = dist(A, p) + dist(p, B);
+    const slack = Math.max(0, LEN * 1.0 - taut);      // dây chùng khi nút kéo lại gần
+    const sag = Math.min(40, slack * 0.9 + 0);        // độ võng
+    // đoạn nào còn dư thì võng xuống, căng thì thẳng
+    const c1 = {x: (A.x + p.x) / 2, y: (A.y + p.y) / 2 + sag};
+    const c2 = {x: (B.x + p.x) / 2, y: (B.y + p.y) / 2 + sag};
+    line.setAttribute('d', `M${A.x} ${A.y} Q${c1.x} ${c1.y} ${p.x} ${p.y} Q${c2.x} ${c2.y} ${B.x} ${B.y}`);
+    thumb.setAttribute('cx', p.x); thumb.setAttribute('cy', p.y);
+  }
+  function spring() {
+    v.x = (v.x + (REST.x - p.x) * 0.12) * 0.82;
+    v.y = (v.y + (REST.y - p.y) * 0.12) * 0.82;
+    p.x += v.x; p.y += v.y; draw();
+    if (Math.abs(v.x) + Math.abs(v.y) + dist(p, REST) > 0.05) raf = requestAnimationFrame(spring);
+    else { p = {...REST}; draw(); }
+  }
+  function pos(e) {
+    const r = svg.getBoundingClientRect();
+    return {x: (e.clientX - r.left) / r.width * 300, y: (e.clientY - r.top) / r.height * 150};
+  }
+  thumb.addEventListener('pointerdown', e => { drag = true; cancelAnimationFrame(raf); svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const q = pos(e);
+    p = {x: Math.min(B.x, Math.max(A.x, q.x)), y: Math.min(140, Math.max(10, q.y))};
+    draw();
+  });
+  const release = () => { if (drag) { drag = false; v = {x: 0, y: 0}; raf = requestAnimationFrame(spring); } };
+  svg.addEventListener('pointerup', release);
+  svg.addEventListener('pointercancel', release);
+  draw();
+</script>
+</body>
+</html>
